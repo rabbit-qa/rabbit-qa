@@ -290,10 +290,21 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{showGrp(b.data
  try{const c=await db.doc('cfg/score').get();if(c.exists){S.cfg=JSON.parse(c.data().j);S.cfg.secs.forEach(x=>x.rows.forEach(r=>{const D0=DEFS[r.id]||'';if(!r.d||r.d.includes('sugarcoating phrases.')||(D0&&r.d.replace(/\s+/g,'')==D0.replace(/\s+/g,'')))r.d=D0||r.d||''}))}
   const ds=await db.collection('datasets').get();S.dsl=ds.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.ts<b.ts?-1:1);
   const m=await db.doc('cfg/pool').get();if(m.exists)S.dsl.unshift({id:'legacy',name:'Previous upload',cols:m.data().cols||[],map:m.data().map||{},n:'',ts:''});
-  const sc=await db.collection('sched').get();sc.docs.forEach(d=>mergeSch(JSON.parse(d.data().j)));const trc=await db.doc('cfg/tracker').get();if(trc.exists)S.trk=JSON.parse(trc.data().j);const tk=await db.doc('cfg/trk').get();if(tk.exists)S.trk=JSON.parse(tk.data().j);const dtc=await db.doc('cfg/dash').get();if(dtc.exists)S.dt=dtc.data();const ls=await db.doc('cfg/lists').get();if(ls.exists)S.lists=JSON.parse(ls.data().j);const ag=await db.doc('cfg/agents').get();if(ag.exists){const o=JSON.parse(ag.data().j);S.ag={};Object.values(o).forEach(a=>{if(a&&a.name)S.ag[akey(a.name)]=a})}const rc=await db.doc('cfg/rnd2').get();if(rc.exists)S.rc=rc.data();try{const shd=await db.doc('cfg/shifts').get();if(shd.exists)setSH(JSON.parse(shd.data().j))}catch(e){}loadMons()}catch(e){warn('Storage error: '+(e.message||e.code))}
+  const sc=await db.collection('sched').get();sc.docs.forEach(d=>mergeSch(JSON.parse(d.data().j)));const trc=await db.doc('cfg/tracker').get();if(trc.exists)S.trk=JSON.parse(trc.data().j);const tk=await db.doc('cfg/trk').get();if(tk.exists)S.trk=JSON.parse(tk.data().j);const dtc=await db.doc('cfg/dash').get();if(dtc.exists)S.dt=dtc.data();const ls=await db.doc('cfg/lists').get();if(ls.exists)S.lists=JSON.parse(ls.data().j);const ag=await db.doc('cfg/agents').get();if(ag.exists){const o=JSON.parse(ag.data().j);S.ag={};Object.values(o).forEach(a=>{if(a&&a.name)S.ag[akey(a.name)]=a})}try{const vw=await db.doc('cfg/rview').get();if(vw.exists)S.vw=JSON.parse(vw.data().j)}catch(e){}const rc=await db.doc('cfg/rnd2').get();if(rc.exists)S.rc=rc.data();try{const shd=await db.doc('cfg/shifts').get();if(shd.exists)setSH(JSON.parse(shd.data().j))}catch(e){}loadMons()}catch(e){warn('Storage error: '+(e.message||e.code))}
  boot()})();
+const VKEY='qa_view_v1',RIN=['pfrom','pto','rfrom','rto'],DIN=['dfrom','dto'];let vT=0,vLast='';
+function vRnd(){const inp={};RIN.forEach(i=>{const e=$('#'+i);if(e)inp[i]=e.value});return{inp,rds:$('#rfrom').dataset.ds||''}}
+function vDash(){const df={};Object.entries(S.df||{}).forEach(([k,v])=>{const a=v instanceof Set?[...v]:Array.isArray(v)?v:null;if(a&&a.length)df[k]=a});const inp={};DIN.forEach(i=>{const e=$('#'+i);if(e)inp[i]=e.value});
+ return{inp,df,dv:S.dv||'',ds:S.ds||{},dsa:S.dsa||'',dst:S.dst||'',mtd:S.mtd||'',mtd1:S.mtd1||'',mtd2:S.mtd2||'',lbx:S.lbx||{}}}
+async function vSave(){if(!S.vl)return;try{localStorage.setItem(VKEY,JSON.stringify(vDash()))}catch(e){}
+ const j=JSON.stringify(vRnd());if(j==vLast||!db)return;vLast=j;try{await db.doc('cfg/rview').set({j})}catch(e){vLast=''}}
+function vLoad(){const w=S.vw;if(w){RIN.forEach(i=>{const e=$('#'+i);if(e&&w.inp&&w.inp[i]!=null)e.value=w.inp[i]});if(w.rds)$('#rfrom').dataset.ds=w.rds}
+ try{const o=JSON.parse(localStorage.getItem(VKEY)||'null');if(o){DIN.forEach(i=>{const e=$('#'+i);if(e&&o.inp&&o.inp[i])e.value=o.inp[i]});S.df={};Object.entries(o.df||{}).forEach(([k,a])=>S.df[k]=new Set(a));
+  ['dv','dsa','dst','mtd','mtd1','mtd2'].forEach(k=>{if(o[k])S[k]=o[k]});if(o.ds)S.ds=o.ds;if(o.lbx)S.lbx=o.lbx}}catch(e){}
+ S.vl=true;vLast=JSON.stringify(vRnd())}
+const vQ=()=>{clearTimeout(vT);vT=setTimeout(vSave,800)};['change','input','click'].forEach(ev=>document.addEventListener(ev,vQ,true));window.addEventListener('pagehide',()=>{clearTimeout(vT);vSave()});
 function agInfo0(){const n=Object.keys(S.ag||{}).length,e=$('#agi');if(e)e.textContent=n?'Saved list: '+n+' agents ✓ Upload a new file to replace it.':'No agents list saved yet.'}
-function boot(){rndInit();listsUI();dtInit();mapUI();dsUI();dselUI();settings();card();renderCert();accInit();renderHome();agInfo0();}
+function boot(){vLoad();rndInit();listsUI();dtInit();mapUI();dsUI();dselUI();settings();card();renderCert();accInit();renderHome();agInfo0();}
 /* data tab */
 const AL={chat:['conversationid'],agent:['agentname'],label:['labelcategoryname','labelcategory'],sub:['labelsubcategoryname','labelsubcategory'],date:['createdat','initiatedat']};
 const EX0={chat:'conversation_id',agent:'agent_name',label:'label_category_name',sub:'label_sub_category_name',date:'created_at'};
@@ -869,7 +880,7 @@ $('#rsfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
 async function backup(){const msg=t=>$('#bkmsg').textContent=t;if(!db)return msg('Storage not available.');msg('Collecting the data…');const out={app:'Rabbit QA Monitor',at:new Date().toISOString(),docs:{}};
  const col=async c=>{try{const q=await db.collection(c).get();q.docs.forEach(d=>out.docs[c+'/'+d.id]=d.data())}catch(e){}},one=async p=>{try{const d=await db.doc(p).get();if(d.exists)out.docs[p]=d.data()}catch(e){}};
  for(const c of ['monitors','imgs','cal','cert','sched','datasets','pool'])await col(c);for(const d of S.dsl)if(d.id!='legacy')await col('pool_'+d.id);
- for(const p of ['cfg/score','cfg/lists','cfg/agents','cfg/dash','cfg/trk','cfg/tracker','cfg/rnd2','cfg/shifts','cfg/pool','acl/tabs'])await one(p);
+ for(const p of ['cfg/score','cfg/lists','cfg/agents','cfg/dash','cfg/trk','cfg/tracker','cfg/rnd2','cfg/shifts','cfg/pool','cfg/rview','acl/tabs'])await one(p);
  const dl=await claude.use('downloads');if(!dl)return msg('Download is not available in this view.');
  try{await dl.save({filename:'Rabbit_QA_Backup_'+new Date().toISOString().slice(0,10)+'.json',data:new Blob([JSON.stringify(out)],{type:'application/json'})});msg('Backup downloaded ✓ ('+Object.keys(out.docs).length+' records)')}catch(er){msg(er.code=='declined'?'Download cancelled.':'Backup failed: '+(er.message||er.code))}}
 $('#bkbtn').onclick=backup;
