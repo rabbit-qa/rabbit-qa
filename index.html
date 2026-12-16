@@ -30,7 +30,7 @@ select,input,textarea{font:inherit;background:var(--bg);color:var(--tx);border:1
 .cm{margin:6px 0 4px}.cm textarea{width:100%}.hid{display:none}.warn{background:#fff3cd;color:#664d03;padding:8px 12px;border-radius:8px;margin-bottom:10px}
 .df{cursor:pointer;color:var(--ac);margin-right:2px}.dfb{background:var(--bg);border-left:3px solid var(--ac);padding:6px 10px;margin:0 0 4px 42px;font-size:12px;color:var(--mu);white-space:pre-wrap}#lb{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:20;display:none;align-items:center;justify-content:center}#lb.on{display:flex}
 .bar{display:grid;grid-template-columns:120px 1fr 150px;gap:8px;align-items:center;margin:2px 0;font-size:12px}.bar i{display:block;height:12px;background:var(--ac);border-radius:6px}.bar span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kp{display:flex;gap:10px;flex-wrap:wrap}.kp div{flex:1;min-width:120px;background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:8px 10px}.kp b{font-size:20px;display:block}
-#ltab th{position:sticky;top:0;background:var(--cd);white-space:nowrap}#ltab td{white-space:nowrap;vertical-align:top}#ltab td.wr{white-space:normal;min-width:240px}#itab th{position:sticky;top:0;background:var(--cd);white-space:nowrap}#itab td{white-space:nowrap;vertical-align:top}#itab td.wr{white-space:normal;min-width:240px}#vtab th{position:sticky;top:0;background:var(--cd);white-space:nowrap}#vtab td{white-space:nowrap;vertical-align:top}#vtab td.wr{white-space:normal;min-width:280px}
+#ltab th{position:sticky;top:0;background:var(--cd);white-space:nowrap}#ltab td{white-space:nowrap;vertical-align:top}#ltab td.wr{white-space:normal;min-width:340px}.cmt{width:420px;white-space:normal;word-break:break-word}#ltab th select,#itab th select,#vtab th select{max-width:200px}#itab th{position:sticky;top:0;background:var(--cd);white-space:nowrap}#itab td{white-space:nowrap;vertical-align:top}#itab td.wr{white-space:normal;min-width:340px}#vtab th{position:sticky;top:0;background:var(--cd);white-space:nowrap}#vtab td{white-space:nowrap;vertical-align:top}#vtab td.wr{white-space:normal;min-width:280px}
 #em{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:none;align-items:center;justify-content:center}#em.on{display:flex}#em label{display:block;margin-top:6px}
 #ltab,#itab,#vtab{max-height:calc(100vh - 230px);overflow:auto}
 #ltab table,#itab table,#vtab table{border-collapse:separate;border-spacing:0}
@@ -511,8 +511,9 @@ function renderList(){updBadges();const L=listRows();{const ds=L.rows.map(r=>r.x
   if(i==iiI)return val?'<td><label style="white-space:nowrap;color:var(--'+(x.incSent?'ok':'bd')+')"><input type="checkbox" data-is2="'+x.id+'" '+(x.incSent?'checked':'')+'> '+(x.incSent?'Sent':'<b>Not sent</b>')+'</label></td>':'<td></td>';
   if(i==ci0)return '<td>'+(c.req?`<input type="checkbox" data-co="${x.id}" ${x.coachedAt?'checked':''}>`:'')+'</td>';
   if(i==im){const a=x.images&&x.images.length?x.images:(S.imgc||{})[x.id];return '<td>'+(a&&a.length?a.map(u=>`<img src="${esc(u)}" data-lb="1" style="height:32px;cursor:pointer;margin-right:2px">`).join(''):(val?'<button class="btn" data-vi="'+x.id+'">View '+val+'</button>':''))+'</td>'}
-  return '<td'+(i==cm?' class="wr"':'')+'>'+esc(val).replace(/\n/g,'<br>')+'</td>'}).join('')+'</tr>').join('')+'</table>'}
-$('#ltab').onclick=async e=>{const d=e.target.dataset;
+  return '<td'+(i==cm?' class="wr"':'')+'>'+(i==cm?cmCell(val):esc(val).replace(/\n/g,'<br>'))+'</td>'}).join('')+'</tr>').join('')+'</table>'}
+const cmCell=v=>{const s=String(v==null?'':v),h=esc(s).replace(/\n/g,'<br>');return '<div class="cmt">'+h+'</div>'};
+$('#ltab').onclick=async e=>{const cl=e.target.closest&&e.target.closest('.clip');if(cl){cl.classList.toggle('open');return}const d=e.target.dataset;
  if(d.lb!==undefined){$('#lbi').src=e.target.src;$('#lb').classList.add('on')}
  else if(d.vi){await getImgs(d.vi);renderList()}
  else if(d.ed)editMon(d.ed);
@@ -555,10 +556,10 @@ function renderInc(){if(!$('#itab'))return;const L=incRows(),cf=S.icf||{};$('#ic
   if(i==si)return '<td><input type="checkbox" data-is="'+x.id+'" '+(x.incSent?'checked':'')+'></td>';
   if(i==st)return '<td><select data-ist="'+x.id+'">'+(ISTL().includes(val)?ISTL():ISTL().concat([val])).map(o=>'<option '+(val==o?'selected':'')+'>'+esc(o)+'</option>').join('')+'</select></td>';
   if(i==nt)return '<td><input data-in="'+x.id+'" value="'+esc(x.incNotes||'')+'" placeholder="Notes" style="width:220px"></td>';
-  return '<td'+(i==cm?' class="wr"':'')+'>'+esc(val).replace(/\n/g,'<br>')+'</td>'}).join('')+'</tr>').join('')+'</table>'}
+  return '<td'+(i==cm?' class="wr"':'')+'>'+(i==cm?cmCell(val):esc(val).replace(/\n/g,'<br>'))+'</td>'}).join('')+'</tr>').join('')+'</table>'}
 $('#iq').oninput=renderInc;
 $('#iclr').onclick=()=>{S.icf={};$('#iq').value='';renderInc()};
-$('#itab').onclick=e=>{const d=e.target.dataset;if(d.ei)openEmail(d.ei,true)};
+$('#itab').onclick=e=>{const cl=e.target.closest&&e.target.closest('.clip');if(cl){cl.classList.toggle('open');return}const d=e.target.dataset;if(d.ei)openEmail(d.ei,true)};
 $('#itab').onchange=e=>{const d=e.target.dataset,t=e.target;if(d.icf!==undefined){(S.icf=S.icf||{})[d.icf]=t.value;renderInc();return}
  if(d.is)upd(d.is,{incSent:t.checked?new Date().toISOString():null});else if(d.ist)upd(d.ist,{incStatus:t.value});else if(d.in)upd(d.in,{incNotes:t.value})};
 $('#iexp').onclick=async()=>{const L=incRows(),dl=await claude.use('downloads');if(!dl)return warn('Download is not available in this view.');
