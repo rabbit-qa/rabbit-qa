@@ -425,9 +425,9 @@ function rndUI(){const P=prep(rp()),o=rcfg();$('#sinfo2').textContent=S.sch?'Sch
 $('#rdsel').onchange=async e=>{const keep=S.pool;await useDs(e.target.value);S.rpool=S.pool.id?S.pool:{cols:[],rows:[],map:{}};S.pool=keep;dselUI();rndUI()};
 $('#spick').onclick=async()=>{const msg=t=>$('#pmsg').textContent=t,P=prep();if(!P)return msg('Choose a dataset with a Transaction Date column first.');
  await loadMons();rndUI();const o=rcfg(),a0=val('pfrom'),b0=val('pto');if(!a0||!b0)return msg('Set the plan dates in the Randomization tab.');
- const done=new Set(S.mons.map(m=>String(m.chatId))),cand=[];
- for(const a of agentDays(P,o,a0,b0)){const dn=a.all.filter(x=>done.has(String(x.c))).length,rem=a.per-dn,pool=a.chats.filter(x=>!done.has(String(x.c)));if(rem<=0||!pool.length)continue;let pk=pool.filter(x=>x.rt==a.type);if(!pk.length)pk=pool;cand.push({a,rem,pk})}
- if(!cand.length)return msg('Nothing left to sample in this range.');
+ const done=new Set(S.mons.map(m=>String(m.chatId))),cand=[],ff={};document.querySelectorAll('#filters select').forEach(s=>ff[s.dataset.k]=s.value);const fon=FK.some(k=>ff[k]&&ci(k)>=0),fok=x=>FK.every(k=>!ff[k]||ci(k)<0||x.r[ci(k)]==ff[k]);
+ for(const a of agentDays(P,o,a0,b0)){const dn=a.all.filter(x=>done.has(String(x.c))).length,rem=a.per-dn,pool=a.chats.filter(x=>!done.has(String(x.c))&&fok(x));if(rem<=0||!pool.length)continue;let pk=pool.filter(x=>x.rt==a.type);if(!pk.length)pk=pool;cand.push({a,rem,pk})}
+ if(!cand.length)return msg(fon?'Nothing left to sample in the plan for these filters (Agent, Label, Sub Label). Clear a filter or use Pick random chat.':'Nothing left to sample in this range.');
  let r=Math.random()*cand.reduce((q,c)=>q+c.rem,0),c=cand[0];for(const x of cand){r-=x.rem;if(r<=0){c=x;break}}
  const x=c.pk[Math.floor(Math.random()*c.pk.length)];S.pmNext='Smart pick';start(x.r);
  msg('🎯 '+c.a.name+' · chat day '+dstr(x.t)+' · '+(SH[shOf(Math.floor(c.a.sm/60))]||['Other'])[0]+' shift · planned '+c.a.type+' · '+c.rem+' of '+c.a.per+' left'+(x.rt!=c.a.type?' (no '+c.a.type+' chats left, picked '+x.rt+')':''))};
