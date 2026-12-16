@@ -30,7 +30,7 @@ select,input,textarea{font:inherit;background:var(--bg);color:var(--tx);border:1
 .cm{margin:6px 0 4px}.cm textarea{width:100%}.hid{display:none}.warn{background:#fff3cd;color:#664d03;padding:8px 12px;border-radius:8px;margin-bottom:10px}
 .df{cursor:pointer;color:var(--ac);margin-right:2px}.dfb{background:var(--bg);border-left:3px solid var(--ac);padding:6px 10px;margin:0 0 4px 42px;font-size:12px;color:var(--mu);white-space:pre-wrap}#lb{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:20;display:none;align-items:center;justify-content:center}#lb.on{display:flex}
 .bar{display:grid;grid-template-columns:120px 1fr 150px;gap:8px;align-items:center;margin:2px 0;font-size:12px}.bar i{display:block;height:12px;background:var(--ac);border-radius:6px}.bar span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kp{display:flex;gap:10px;flex-wrap:wrap}.kp div{flex:1;min-width:120px;background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:8px 10px}.kp b{font-size:20px;display:block}
-#ltab th{position:sticky;top:0;background:var(--cd);white-space:nowrap}#ltab td{white-space:nowrap;vertical-align:top}#ltab td.wr{white-space:normal;min-width:340px}.cmt{width:420px;white-space:normal;word-break:break-word}#ltab th select,#itab th select,#vtab th select{max-width:200px}#itab th{position:sticky;top:0;background:var(--cd);white-space:nowrap}#itab td{white-space:nowrap;vertical-align:top}#itab td.wr{white-space:normal;min-width:340px}#vtab th{position:sticky;top:0;background:var(--cd);white-space:nowrap}#vtab td{white-space:nowrap;vertical-align:top}#vtab td.wr{white-space:normal;min-width:280px}
+#ltab th{position:sticky;top:0;background:var(--cd);white-space:nowrap}#ltab td{white-space:nowrap;vertical-align:top}#ltab td.wr{white-space:normal;min-width:340px}.cmt{width:420px;white-space:normal;word-break:break-word;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}.cmt:hover{color:var(--ac)}#cmv{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:none;align-items:center;justify-content:center}#cmv.on{display:flex}#ltab th select,#itab th select,#vtab th select{max-width:200px}#itab th{position:sticky;top:0;background:var(--cd);white-space:nowrap}#itab td{white-space:nowrap;vertical-align:top}#itab td.wr{white-space:normal;min-width:340px}#vtab th{position:sticky;top:0;background:var(--cd);white-space:nowrap}#vtab td{white-space:nowrap;vertical-align:top}#vtab td.wr{white-space:normal;min-width:280px}
 #em{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:none;align-items:center;justify-content:center}#em.on{display:flex}#em label{display:block;margin-top:6px}
 #ltab,#itab,#vtab{max-height:calc(100vh - 230px);overflow:auto}
 #ltab table,#itab table,#vtab table{border-collapse:separate;border-spacing:0}
@@ -197,6 +197,7 @@ select,input,textarea{font:inherit;background:var(--bg);color:var(--tx);border:1
  <label class="mu">Subject<input id="emsub" style="width:100%"></label>
  <label class="mu">Body<textarea id="embody" rows="16" style="width:100%"></textarea></label>
  <p><button class="btn p" id="emopen">Open in mail app</button> <button class="btn" id="emcopy">Copy email</button> <button class="btn" id="emclose">Close</button> <span id="emmsg" class="mu"></span></p></div></div>
+<div id="cmv"><div class="cd" style="max-width:720px;width:95%;max-height:85vh;overflow:auto;margin:0"><h2 style="margin-top:0">Comments</h2><div id="cmvt" style="white-space:pre-wrap;line-height:1.5"></div><p><button class="btn p" id="cmvc">Close</button></p></div></div>
 <div id="lb"><img id="lbi" alt="" style="max-width:95%;max-height:95%"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -512,8 +513,9 @@ function renderList(){updBadges();const L=listRows();{const ds=L.rows.map(r=>r.x
   if(i==ci0)return '<td>'+(c.req?`<input type="checkbox" data-co="${x.id}" ${x.coachedAt?'checked':''}>`:'')+'</td>';
   if(i==im){const a=x.images&&x.images.length?x.images:(S.imgc||{})[x.id];return '<td>'+(a&&a.length?a.map(u=>`<img src="${esc(u)}" data-lb="1" style="height:32px;cursor:pointer;margin-right:2px">`).join(''):(val?'<button class="btn" data-vi="'+x.id+'">View '+val+'</button>':''))+'</td>'}
   return '<td'+(i==cm?' class="wr"':'')+'>'+(i==cm?cmCell(val):esc(val).replace(/\n/g,'<br>'))+'</td>'}).join('')+'</tr>').join('')+'</table>'}
-const cmCell=v=>{const s=String(v==null?'':v),h=esc(s).replace(/\n/g,'<br>');return '<div class="cmt">'+h+'</div>'};
-$('#ltab').onclick=async e=>{const cl=e.target.closest&&e.target.closest('.clip');if(cl){cl.classList.toggle('open');return}const d=e.target.dataset;
+const cmCell=v=>{const s=String(v==null?'':v),h=esc(s).replace(/\n/g,'<br>');return '<div class="cmt" title="Click to read the whole comment">'+h+'</div>'};
+function openCmt(el){$('#cmvt').textContent=el.innerText;$('#cmv').classList.add('on')}
+$('#ltab').onclick=async e=>{const cl=e.target.closest&&e.target.closest('.cmt');if(cl){openCmt(cl);return}const d=e.target.dataset;
  if(d.lb!==undefined){$('#lbi').src=e.target.src;$('#lb').classList.add('on')}
  else if(d.vi){await getImgs(d.vi);renderList()}
  else if(d.ed)editMon(d.ed);
@@ -537,6 +539,7 @@ function buildEmail(x,inc){const ag=agInfo(x.agent),tlName=ag.tl||'',tlE=tlEmail
 function openEmail(id,inc){const x=S.mons.find(o=>o.id==id);if(!x)return;const e=buildEmail(x,inc),w=[];$('#emt').textContent=inc?'Incident email draft':'Email draft';$('#emto').value=e.to;$('#emcc').value=e.cc;$('#emsub').value=e.subject;$('#embody').value=e.body;
  if(!e.to)w.push('Agent email not found. Upload the Agents list in the Data tab or type it here.');if(e.tlMissing)w.push(e.tlName?'TL email not found for '+e.tlName+'.':'No TL found for this agent.');
  $('#emw').textContent=w.join(' ');$('#emw').classList.toggle('hid',!w.length);$('#emmsg').textContent='';$('#em').classList.add('on')}
+$('#cmvc').onclick=()=>$('#cmv').classList.remove('on');$('#cmv').onclick=e=>{if(e.target.id=='cmv')$('#cmv').classList.remove('on')};
 $('#emclose').onclick=()=>$('#em').classList.remove('on');
 $('#emopen').onclick=()=>{const u='mailto:'+$('#emto').value.trim().replace(/;/g,',')+'?cc='+encodeURIComponent($('#emcc').value.replace(/;/g,',').replace(/\s/g,''))+'&subject='+encodeURIComponent($('#emsub').value)+'&body='+encodeURIComponent($('#embody').value);
  if(u.length>1900)return $('#emmsg').textContent='Too long for the mail app. Use Copy email.';try{window.open(u,'_blank')}catch(e){}$('#emmsg').textContent='If your mail app did not open, use Copy email.'};
@@ -559,7 +562,7 @@ function renderInc(){if(!$('#itab'))return;const L=incRows(),cf=S.icf||{};$('#ic
   return '<td'+(i==cm?' class="wr"':'')+'>'+(i==cm?cmCell(val):esc(val).replace(/\n/g,'<br>'))+'</td>'}).join('')+'</tr>').join('')+'</table>'}
 $('#iq').oninput=renderInc;
 $('#iclr').onclick=()=>{S.icf={};$('#iq').value='';renderInc()};
-$('#itab').onclick=e=>{const cl=e.target.closest&&e.target.closest('.clip');if(cl){cl.classList.toggle('open');return}const d=e.target.dataset;if(d.ei)openEmail(d.ei,true)};
+$('#itab').onclick=e=>{const cl=e.target.closest&&e.target.closest('.cmt');if(cl){openCmt(cl);return}const d=e.target.dataset;if(d.ei)openEmail(d.ei,true)};
 $('#itab').onchange=e=>{const d=e.target.dataset,t=e.target;if(d.icf!==undefined){(S.icf=S.icf||{})[d.icf]=t.value;renderInc();return}
  if(d.is)upd(d.is,{incSent:t.checked?new Date().toISOString():null});else if(d.ist)upd(d.ist,{incStatus:t.value});else if(d.in)upd(d.in,{incNotes:t.value})};
 $('#iexp').onclick=async()=>{const L=incRows(),dl=await claude.use('downloads');if(!dl)return warn('Download is not available in this view.');
