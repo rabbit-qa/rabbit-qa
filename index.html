@@ -345,7 +345,7 @@ $('#pick').onclick=async()=>{if(!S.pool.rows||!S.pool.rows.length)return $('#pms
  if(!rows.length)return $('#pmsg').textContent='No unmonitored chats match these filters.';
  S.pmNext='Random';start(rows[Math.floor(Math.random()*rows.length)]);$('#pmsg').textContent=rows.length+' chats were eligible'};
 $('#manual').onclick=()=>{start(null);$('#pmsg').textContent=''};
-function start(row){S.t0=Date.now();S.pm=S.pmNext||'Manual';S.pmNext=null;S.edit=null;S.gof=null;S.calId=null;$('#ebar').classList.add('hid');S.r={};S.cur=row;S.force=null;const g=k=>row&&ci(k)>=0?row[ci(k)]:'';
+function start(row){S.t0=Date.now();S.pm=S.pmNext||'Manual';S.pmNext=null;S.edit=null;S.gof=null;S.calId=null;$('#ebar').classList.add('hid');S.r={};S.cur=row;S.force=null;const g=k=>row&&ci(k)>=0?(k=='date'?cTxt(row[ci(k)]):row[ci(k)]):'';
  const K=['chat','agent','label','sub','date'];
  $('#fields').innerHTML=K.map(k=>`<label>${FL[k].replace(' (optional)','')}${g(k)?'':' (manual)'}<input data-f="${k}" value="${esc(g(k))}"></label>`).join('');
  S.sc={};$('#smsg').textContent='';S.img=[];imgUI();xfUI();card();$('#work').classList.remove('hid');calc()}
@@ -403,6 +403,7 @@ function prep(d0){const d=d0||S.pool;if(!d||!d.rows||!d.rows.length||ciOf(d,'dat
 const hk=k=>[...k].reduce((a,c)=>a+c.charCodeAt(0),0);
 const val=id=>$('#'+id).value;
 const rcfg=()=>({per:Math.max(1,+val('rper')||1),len:(+val('rlen')||9)*60,rr:Math.max(0,+val('rr')||0),rn:Math.max(0,+val('rn')||0)});
+const cTxt=v=>{const s=String(v??'').trim();if(!/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:?\d\d)$/i.test(s))return v;const d=new Date(s);if(isNaN(d))return v;const p={};new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(d).forEach(x=>p[x.type]=x.value);return p.year+'-'+p.month+'-'+p.day+' '+p.hour+':'+p.minute+':'+p.second};
 function agentDays(P,o,from,to){const by={};if(P)P.list.forEach(x=>{if(x.a)(by[x.a]=by[x.a]||[]).push(x)});const BK=Object.keys(by),pat=[...Array(o.rr).fill('Ride'),...Array(o.rn).fill('Non-ride')],out=[];
  const add=(k,name,d,st,en,sm,sq)=>{const A=by[k]||[],ds=dms(d),c=A.filter(x=>x.t>=ds&&x.t<ds+1440);out.push({k,name,d,sm,st,en,le:en,per:o.per,chats:c,all:c,type:pat.length?pat[(sq+hk(k))%pat.length]:'Ride'})};
  if(S.sch){const used=new Set();for(const [name,days] of Object.entries(S.sch)){const k=amatch(akey(name),BK),dl=Object.keys(days).sort();dl.forEach((d,i)=>{if(d<from||d>to||used.has(k+d))return;used.add(k+d);const st=dms(d)+days[d];add(k,name,d,st,st+o.len,days[d],i)})}}
@@ -432,7 +433,7 @@ $('#rdsel').onchange=async e=>{const keep=S.pool;await useDs(e.target.value);S.r
 $('#spick').onclick=async()=>{const msg=t=>$('#pmsg').textContent=t,P=prep();if(!P)return msg('Choose a dataset with a Transaction Date column first.');
  await loadMons();rndUI();const o=rcfg(),a0=dSun(P.list[0].t),b0=dstr(dms(dSun(P.list[P.list.length-1].t))+6*1440);
  const done=new Set(S.mons.filter(m=>!m.qi).map(m=>String(m.chatId))),cand=[],miss=[],ff={};document.querySelectorAll('#filters select').forEach(s=>ff[s.dataset.k]=s.value);const fon=FK.some(k=>ff[k]&&ci(k)>=0),fok=x=>FK.every(k=>!ff[k]||ci(k)<0||x.r[ci(k)]==ff[k]);
- const mc=monDay();for(const a of agentDays(P,o,a0,b0)){const dn=mc(a.k,a.d),rem=a.per-dn,pool=a.chats.filter(x=>!done.has(String(x.c))&&fok(x));if(rem>0&&!pool.length)miss.push(a.d);if(rem<=0||!pool.length)continue;let pk=pool.filter(x=>x.rt==a.type);if(!pk.length)pk=pool;cand.push({a,rem,pk})}
+ const mc=monDay();for(const a of agentDays(P,o,a0,b0)){const dn=mc(a.k,a.d),rem=a.per-dn,pool=a.chats.filter(x=>!done.has(String(x.c))&&fok(x));const agOk=!ff.agent||ci('agent')<0||amatch(akey(ff.agent),[a.k])==a.k;if(rem>0&&!a.chats.length&&agOk)miss.push(a.d);if(rem<=0||!pool.length)continue;let pk=pool.filter(x=>x.rt==a.type);if(!pk.length)pk=pool;cand.push({a,rem,pk})}
  if(!cand.length){const inR=P.list.filter(x=>{const d=dstr(x.t);return d>=a0&&d<=b0&&fok(x)}).length;
   return msg(!inR?'The dataset "'+(S.pool.name||'')+'" has no chats'+(fon?' for these filters':'')+' between '+a0+' and '+b0+' (the weeks of this dataset). Clear a filter or choose another dataset.'
    :miss.length?'The samples left in the plan'+(fon?' for these filters':'')+' are on days with no chats in the dataset "'+(S.pool.name||'')+'": '+[...new Set(miss)].sort().map(d=>d.slice(5)).join(', ')+'. Add the data of these days in the Data tab and choose it here.':'No planned samples left'+(fon?' for these filters':'')+' between '+a0+' and '+b0+': they are already monitored, or the agent has no login day in the schedule on the days that have chats.'+(fon?' Clear a filter or use Pick random chat.':''))}
@@ -576,7 +577,7 @@ function qiOpen(){const Z=ztRows();$('#qviol').innerHTML=Z.rows.map((r,i)=>'<lab
  const ev=(S.lists||LD).ev||[];let ev0='';try{ev0=localStorage.getItem('qa_ev')||''}catch(e){}$('#qev').innerHTML='<option value="">Select\u2026</option>'+ev.map(o=>'<option '+(o==ev0?'selected':'')+'>'+esc(o)+'</option>').join('');
  $('#qagl').innerHTML=Object.values(S.ag||{}).map(a=>'<option value="'+esc(a.name)+'">').join('');['qchat','qagent','qdate','qlabel','qsub','qcm'].forEach(i=>$('#'+i).value='');$('#qimsg').textContent='';$('#qif').classList.remove('hid');window.scrollTo(0,0);$('#qchat').focus()}
 $('#qibtn').onclick=qiOpen;$('#qican').onclick=()=>$('#qif').classList.add('hid');
-$('#qchat').onchange=()=>{const id=$('#qchat').value.trim(),P=S.pool,i=ci('chat');if(!id||!P.rows||i<0)return;const r=P.rows.find(x=>String(x[i]).trim()==id);if(!r)return;const set=(el,k)=>{const j=ci(k);if(j>=0&&!$('#'+el).value)$('#'+el).value=r[j]};set('qagent','agent');set('qlabel','label');set('qsub','sub');set('qdate','date');$('#qimsg').textContent='Details filled from the dataset chosen in Monitor \u2713'};
+$('#qchat').onchange=()=>{const id=$('#qchat').value.trim(),P=S.pool,i=ci('chat');if(!id||!P.rows||i<0)return;const r=P.rows.find(x=>String(x[i]).trim()==id);if(!r)return;const set=(el,k)=>{const j=ci(k);if(j>=0&&!$('#'+el).value)$('#'+el).value=k=='date'?cTxt(r[j]):r[j]};set('qagent','agent');set('qlabel','label');set('qsub','sub');set('qdate','date');$('#qimsg').textContent='Details filled from the dataset chosen in Monitor \u2713'};
 $('#qisave').onclick=async()=>{const m=t=>$('#qimsg').textContent=t,v=i=>$('#'+i).value.trim(),Z=ztRows(),fl=[...document.querySelectorAll('[data-qv]:checked')].map(c=>Z.rows[+c.dataset.qv]).filter(Boolean);
  if(!v('qchat'))return m('Chat ID is required.');if(!v('qagent'))return m('Agent Name is required.');if(!fl.length)return m('Tick at least one violation.');if(!v('qev'))return m('Choose who reports it.');if(!db)return m('Storage not available.');
  try{localStorage.setItem('qa_ev',v('qev'))}catch(e){}
@@ -648,7 +649,7 @@ $('#ctab').onclick=async e=>{const d=e.target.dataset;if(d.ce)startCal(d.ce);els
 $('#ctab').onchange=e=>{if(e.target.dataset.cn)updCal(e.target.dataset.cn,{name:e.target.value})};
 $('#cdsel').onchange=async e=>{await useDs(e.target.value);dselUI();rndUI()};
 $('#cchat').onchange=()=>{const id=$('#cchat').value.trim(),P=S.pool,i=ci('chat');if(!id||!P.rows||i<0)return;const r=P.rows.find(x=>String(x[i]).trim()==id);if(!r)return $('#calmsg').textContent='Chat not found in the selected dataset. Type the details manually.';
- const set=(el,k)=>{const j=ci(k);if(j>=0&&!$('#'+el).value)$('#'+el).value=r[j]};set('cagent','agent');set('clabel','label');set('csub','sub');set('cdate','date');$('#calmsg').textContent='Details filled from the dataset ✓'};
+ const set=(el,k)=>{const j=ci(k);if(j>=0&&!$('#'+el).value)$('#'+el).value=k=='date'?cTxt(r[j]):r[j]};set('cagent','agent');set('clabel','label');set('csub','sub');set('cdate','date');$('#calmsg').textContent='Details filled from the dataset ✓'};
 $('#ccreate').onclick=async()=>{const v=i=>$('#'+i).value.trim();if(!v('cchat'))return $('#calmsg').textContent='Chat ID is required.';if(!db)return $('#calmsg').textContent='Storage not available.';
  try{await db.collection('cal').add({ts:new Date().toISOString(),name:v('cname'),chatId:v('cchat'),agent:v('cagent'),label:v('clabel'),sub:v('csub'),date:v('cdate'),status:'Open',reference:null,notes:''});['cchat','cname','cagent','clabel','csub','cdate'].forEach(i=>$('#'+i).value='');$('#calmsg').textContent='Session created ✓';await loadCal();renderCal()}catch(e){$('#calmsg').textContent='Save failed: '+(e.message||e.code)}};
 /* dashboard */
