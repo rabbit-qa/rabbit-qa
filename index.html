@@ -481,7 +481,7 @@ $('#stab').onclick=e=>{const d=e.target.dataset;let ch=1;
  if(ch){S.r={};settings()}};
 $('#addsec').onclick=()=>{S.cfg.secs.push({n:'New section',w:null,rows:[{id:'',n:'New attribute',c:'NC',v:'Low'}]});S.r={};settings()};
 document.querySelectorAll('[data-u]').forEach(i=>i.oninput=()=>{S.cfg.u[i.dataset.u]=+i.value;refresh()});
-$('#savecfg').onclick=async()=>{if(!db)return $('#cmsg').textContent='Storage not available.';try{await db.doc('cfg/score').set({j:JSON.stringify(S.cfg)});$('#cmsg').textContent='Saved ✓'}catch(e){$('#cmsg').textContent='Save failed: '+(e.message||e.code)}};
+$('#savecfg').onclick=async()=>{if(!db)return $('#cmsg').textContent='Storage not available.';try{await db.doc('cfg/score').set({j:JSON.stringify(S.cfg)});$('#cmsg').textContent='Saved ✓';loadMons()}catch(e){$('#cmsg').textContent='Save failed: '+(e.message||e.code)}};
 $('#reset').onclick=()=>{S.cfg=def();S.r={};settings();$('#cmsg').textContent='Reset to default. Press Save scorecard to keep it.'};
 $('#xin').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});let a=null,H=-1;
  for(const n of wb.SheetNames){const x=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''});const i=x.findIndex(r=>r.includes('Section')&&r.includes('Attribute')&&r.includes('Severity'));if(i>=0){a=x;H=i;break}}
@@ -492,7 +492,10 @@ $('#xin').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const wb
   if(!cur)continue;const c=String(r[ix('Criticality')]).trim(),v=String(r[ix('Severity')]).trim();cur.rows.push({id:String(r[ix('ID')]??''),n:at,c:CR.includes(c)?c:'NC',v:SVL.includes(v)?v:'Low',d:ix('Definition')>=0?String(r[ix('Definition')]||''):''})}
  if(!secs.length)return $('#cmsg').textContent='No rows found.';S.cfg.secs=secs;S.r={};settings();$('#cmsg').textContent='Imported '+secs.length+' sections. Press Save scorecard to keep it.'}catch(x){$('#cmsg').textContent='Import failed: '+x.message}e.target.value=''};
 /* saved monitors */
-async function loadMons(){if(!db)return;try{const s=await db.collection('monitors').get();S.mons=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.ts<b.ts?1:-1);migImgs();await loadCal();await loadCert();renderList();renderInc();renderVar();renderCal();renderDash(true);renderCert();renderHome()}catch(e){warn('Could not read monitors: '+(e.message||e.code))}}
+/* attributes saved before the scorecard IDs changed: match them to the current row by name, then by ID. Only the loaded copy changes; saved data and scores stay as they are */
+function fixIds(M){const N=v=>String(v??'').trim().toLowerCase().replace(/\s+/g,' '),R=S.cfg.secs.flatMap(s=>s.rows),ex=new Set(),nm=new Map(),ik=new Map();R.forEach(r=>{ex.add([r.id,N(r.n),r.c,r.v].join('|'));const a=[N(r.n),r.c,r.v].join('|'),b=[r.id,r.c,r.v].join('|');nm.set(a,nm.has(a)?null:r);if(!ik.has(b))ik.set(b,r)});
+ M.forEach(m=>{if(!Array.isArray(m.failed))return;m.failed=m.failed.map(f=>{if(ex.has([f.id,N(f.n),f.c,f.v].join('|')))return f;const r=nm.get([N(f.n),f.c,f.v].join('|'))||ik.get([f.id,f.c,f.v].join('|'));return r?Object.assign({},f,{id:r.id,n:r.n}):f})})}
+async function loadMons(){if(!db)return;try{const s=await db.collection('monitors').get();S.mons=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.ts<b.ts?1:-1);fixIds(S.mons);migImgs();await loadCal();await loadCert();renderList();renderInc();renderVar();renderCal();renderDash(true);renderCert();renderHome()}catch(e){warn('Could not read monitors: '+(e.message||e.code))}}
 async function getImgs(id){const c=S.imgc=S.imgc||{};if(c[id])return c[id];try{const d=await db.doc('imgs/'+id).get();c[id]=d.exists?(d.data().a||[]):[]}catch(e){c[id]=[]}return c[id]}
 async function migImgs(){if(S.mig||!db)return;S.mig=1;for(const x of S.mons){if(!x.images||!x.images.length)continue;const a=x.images;try{await db.doc('imgs/'+x.id).set({a});await db.doc('monitors/'+x.id).update({images:[],imgN:a.length});(S.imgc=S.imgc||{})[x.id]=a;x.imgN=a.length;x.images=[]}catch(e){}}}
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
