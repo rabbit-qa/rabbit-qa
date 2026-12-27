@@ -905,7 +905,7 @@ function kpSet(n,r,m){const s=((S.kp||{}).set||{})[n+'|'+r]||{},k=Object.keys(s)
 function kpQuota(q,m){const t=dT(),st=+t.qws||0,QW=(t.qw||{})[q];let s=0;for(let x=dms(m+'-01');dMon(x)==m;x+=1440){const wd=new Date(x*6e4).getUTCDay(),k=dstr(x-((wd-st+7)%7)*1440),o=qwKey(QW,k);s+=(o==null?qDef(t,q,k):+QW[o]||0)/7}return Math.round(s)}
 /* last on-time day: Thursday, Friday and Saturday chats are due on Sunday, any other chat the next day */
 const kpDue=t=>{const d=dms(dstr(t)),w=new Date(d*6e4).getUTCDay();return d+(w==4?3:w==5?2:1)*1440};
-const kpDocOk=x=>{const c=(x.comment||'')+'\n'+(x.comments||[]).map(o=>o.t).join('\n');return /went\s+wrong/i.test(c)&&/should\s+(?:have\s+(?:been\s+)?|be\s+)done/i.test(c)};
+const kpDocOk=x=>{const c=(x.comment||'')+'\n'+(x.comments||[]).map(o=>o.t).join('\n');return /went\s+(?:wrong|done)/i.test(c)&&/should\s+(?:have\s+(?:been\s+)?|be\s+)done/i.test(c)};
 function kpCtx(m){const R=dData().filter(r=>r.mon==m);return{m,G:grp(R,r=>r.qa),A:qaAccD(x=>kMon(x)==m)}}
 function kpAuto(k,q,C){const L=C.G[q]||[],A=C.A[q]||{ca:0,cn:0,ga:0,gn:0},avg=(c,cn,g,gn)=>{const v=[],n=[];if(cn){v.push(c/cn*100);n.push('Calibration '+r1(c/cn*100)+'%')}if(gn){v.push(g/gn*100);n.push('Gauge '+r1(g/gn*100)+'%')}return v.length?{p:v.reduce((a,b)=>a+b,0)/v.length,nt:n.join(' \u00b7 ')}:{}};
  if(k=='prod')return{a:kpQuota(q,C.m),d:L.length};if(k=='acc')return{a:A.gn,d:A.ga};if(k=='cal')return{a:A.cn,d:A.ca};
